@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en"><head><script>window["__codeletBootstrap__"]=JSON.parse('{"A":"A","B":"20260723-05-e9a76f4"}');</script><script src="/_sdk/e358eac22bd01364.telemetry_sdk.js" integrity="sha512-KPxp3rw4K8Nu9ceWJc3gyM7srgaZxiFWOVbyu260EYzzAqdz10mfo5xyXrCx+wEKtGo77JbtmwXvFLbwrGzwvw=="></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Industrial Timeline Investigation</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <style>
+        :root {
+            --navy: #0a1628;
+            --panel: #131f38;
+            --panel-light: #1a2a4a;
+            --cyan: #00d4ff;
+            --cyan-dim: #0891b2;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --blue: #3b82f6;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--navy); color: #e2e8f0; }
+        h1, h2, h3, .heading-font { font-family: 'Poppins', sans-serif; }
+        .panel { background: var(--panel); border: 1px solid rgba(0,212,255,0.15); border-radius: 12px; }
+        .panel-light { background: var(--panel-light); border: 1px solid rgba(0,212,255,0.1); border-radius: 8px; }
+        .btn-primary { background: linear-gradient(135deg, #0891b2, #00d4ff); color: #0a1628; font-weight: 700; border-radius: 8px; padding: 12px 24px; border: none; cursor: pointer; font-size: 16px; transition: transform 0.15s, box-shadow 0.15s; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,255,0.3); }
+        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-secondary { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); font-weight: 600; border-radius: 8px; padding: 10px 20px; cursor: pointer; font-size: 15px; transition: background 0.15s; }
+        .btn-secondary:hover { background: rgba(0,212,255,0.1); }
+        .era-option { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+        .era-option:hover { border-color: var(--cyan); background: rgba(0,212,255,0.05); }
+        .era-option.selected { border-color: var(--cyan); background: rgba(0,212,255,0.1); }
+        .era-option input[type="radio"] { accent-color: var(--cyan); width: 18px; height: 18px; }
+        .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--cyan-dim), var(--cyan)); transition: width 0.4s ease; border-radius: 3px; }
+        .feedback-correct { border-left: 4px solid var(--green); background: rgba(16,185,129,0.08); }
+        .feedback-incorrect { border-left: 4px solid var(--red); background: rgba(239,68,68,0.08); }
+        .feedback-info { border-left: 4px solid var(--blue); background: rgba(59,130,246,0.08); }
+        .timeline-item { border-left: 3px solid var(--cyan); padding-left: 16px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        *:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+        @media (max-width: 640px) { .btn-primary, .btn-secondary { width: 100%; text-align: center; } }
+    </style>
+  <script src="/_sdk/935a53bc2e11fb8d.data_sdk.js" type="text/javascript" integrity="sha512-qr2oyPnEys1WebcOABaRh6hG77r5PWpqeWW6JTKbRJqly/INsfBi31CVNlTmHqjgeLpkVmmHZJUdxSx/32tOFQ=="></script>
+  <script src="/_sdk/6030e540d4419216.resizing_sdk.js" type="text/javascript" integrity="sha512-b5KWzyoXsbWP4smq4sftIi6Kts4YVBpBsz0BwCViwbBJkK64a3/Z6ZMdWA+qnplNcXw4mhZeqvQi3mOosiRJdA=="></script>
+ </head>
+ <body data-template-id="__page-root" class="min-h-screen" style="background: linear-gradient(rgb(10, 22, 40), rgb(15, 29, 50));"><!-- Progress Header -->
+  <header id="progress-header" class="sticky top-0 z-50 px-4 py-3" style="background:rgba(10,22,40,0.95);backdrop-filter:blur(8px);border-bottom:1px solid rgba(0,212,255,0.1);">
+   <div class="max-w-4xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+    <div class="flex items-center gap-3"><span data-template-id="progress-label" class="canva-text text-sm font-medium text-cyan-300" style="color: rgb(103, 232, 249); font-weight: 600; font-style: normal; font-size: 13px;">Mission 1</span> <span id="round-indicator" class="text-xs text-slate-400"></span>
+    </div>
+    <div class="flex items-center gap-4">
+     <div class="progress-bar w-32 sm:w-48">
+      <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+     </div><span data-template-id="score-display" class="canva-text text-sm font-bold text-cyan-300" style="color: rgb(103, 232, 249); font-weight: 700; font-style: normal; font-size: 13px;">Score:</span> <span id="score-value" class="text-sm font-bold text-cyan-300">0/120</span>
+    </div>
+   </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-6" role="main"><!-- SCREEN: Title -->
+   <section id="screen-title" class="screen active" aria-labelledby="title-heading">
+    <div class="panel p-6 sm:p-10 text-center space-y-6">
+     <div class="space-y-2">
+      <p class="text-cyan-400 text-sm font-semibold tracking-widest uppercase">Industry Evolution Command</p>
+      <h1 id="title-heading" data-template-id="game-title" class="canva-text heading-font text-3xl sm:text-4xl font-bold text-white" style="color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 32px;">Mission 1: Industrial Timeline Investigation</h1>
+     </div>
+     <div class="panel-light p-4 sm:p-6 text-left space-y-3 max-w-2xl mx-auto">
+      <p class="text-cyan-300 font-semibold text-sm uppercase tracking-wide">Your Role</p>
+      <p class="text-white font-medium">Junior Industry 4.0 Transformation Consultant</p>
+      <p class="text-cyan-300 font-semibold text-sm uppercase tracking-wide mt-4">Mission Briefing</p>
+      <p data-template-id="briefing-text" class="canva-text text-slate-300 leading-relaxed" style="color: rgb(203, 213, 225); font-weight: 400; font-style: normal; font-size: 16px;">You have joined the Industry Evolution Investigation Unit. A manufacturing company is preparing for Industry 4.0, but its historical technology records have been mixed together. Investigate the evidence, identify the correct industrial era, and reconstruct the development of manufacturing from Industry 1.0 to Industry 4.0.</p>
+     </div>
+     <div class="panel-light p-4 max-w-md mx-auto text-left space-y-2">
+      <p class="text-cyan-300 font-semibold text-xs uppercase tracking-wide">Objectives</p>
+      <ul class="text-sm text-slate-300 space-y-1 list-none">
+       <li>▸ Examine industrial evidence</li>
+       <li>▸ Classify technologies by industrial era</li>
+       <li>▸ Reconstruct the industrial timeline</li>
+      </ul>
+     </div>
+     <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2"><button data-template-id="start-btn" class="canva-button btn-primary" onclick="startGame()" style="background: linear-gradient(135deg, rgb(8, 145, 178), rgb(0, 212, 255)); color: rgb(10, 22, 40); font-weight: 700; font-style: normal; font-size: 16px;">Start Investigation</button> <button data-template-id="howtoplay-btn" class="canva-button btn-secondary" onclick="showScreen('screen-howto')" style="color: rgb(0, 212, 255); font-weight: 400; font-style: normal; font-size: 16px;">How to Play</button>
+     </div>
+    </div>
+   </section><!-- SCREEN: How to Play -->
+   <section id="screen-howto" class="screen" aria-labelledby="howto-heading">
+    <div class="panel p-6 sm:p-8 space-y-5">
+     <h2 id="howto-heading" data-template-id="howto-title" class="canva-text heading-font text-2xl font-bold text-white" style="color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 24px;">Investigation Protocol</h2>
+     <ol class="space-y-2 text-slate-300 list-decimal list-inside text-sm sm:text-base">
+      <li>Examine one evidence card at a time.</li>
+      <li>Select the Industrial Revolution that best matches.</li>
+      <li>Submit your classification.</li>
+      <li>Read the explanation before continuing.</li>
+      <li>Complete all four investigation rounds.</li>
+      <li>Answer the final investigation question.</li>
+      <li>Submit a short reflection.</li>
+     </ol>
+     <div class="panel-light p-4 space-y-1 text-sm">
+      <p class="text-cyan-300 font-semibold">Scoring</p>
+      <p class="text-slate-300">Correct on first attempt: <strong class="text-white">5 points</strong></p>
+      <p class="text-slate-300">Correct after retry: <strong class="text-white">2 points</strong></p>
+      <p class="text-slate-300">Perfect round bonus: <strong class="text-white">5 points</strong></p>
+      <p class="text-slate-300">Final challenge: up to <strong class="text-white">10 points</strong></p>
+      <p class="text-slate-300">Maximum: <strong class="text-cyan-300">120 points</strong></p>
+     </div>
+     <div class="feedback-info p-3 rounded text-sm text-slate-300"><strong class="text-blue-300">💡 Tip:</strong> Focus on the technology, production method, and industrial impact. Do not classify based only on how modern it appears.
+     </div><button class="btn-primary" onclick="startGame()">Begin Investigation</button>
+    </div>
+   </section><!-- SCREEN: Round Intro -->
+   <section id="screen-round-intro" class="screen" aria-labelledby="round-intro-heading">
+    <div class="panel p-6 sm:p-8 text-center space-y-4">
+     <p class="text-cyan-400 text-sm font-semibold uppercase tracking-wide" id="round-intro-label"></p>
+     <h2 id="round-intro-heading" class="heading-font text-2xl font-bold text-white"></h2>
+     <p id="round-intro-desc" class="text-slate-300 max-w-lg mx-auto"></p>
+     <p id="round-intro-progress" class="text-xs text-slate-400"></p><button class="btn-primary" onclick="showEvidenceCard()">Begin Round</button>
+    </div>
+   </section><!-- SCREEN: Evidence Card -->
+   <section id="screen-evidence" class="screen" aria-labelledby="evidence-title">
+    <div class="space-y-4">
+     <div class="panel p-5 sm:p-6 space-y-4">
+      <p class="text-cyan-400 text-xs font-semibold uppercase tracking-wide" id="evidence-label"></p>
+      <h2 id="evidence-title" class="heading-font text-xl sm:text-2xl font-bold text-white"></h2>
+      <p id="evidence-desc" class="text-slate-300 leading-relaxed"></p>
+     </div>
+     <div class="panel p-5 space-y-3">
+      <p class="text-sm text-slate-400 font-medium">Classify this evidence:</p>
+      <div id="era-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Industrial era classification"></div>
+      <div id="no-selection-msg" class="text-amber-400 text-sm hidden" role="alert">
+       ⚠ Select an industrial era before submitting your classification.
+      </div><button id="submit-btn" class="btn-primary w-full sm:w-auto" onclick="submitClassification()">Submit Classification</button>
+     </div>
+     <div id="feedback-panel" class="hidden panel p-5 space-y-3 rounded-lg" role="alert" aria-live="polite">
+      <div id="feedback-header" class="flex items-center gap-2 font-semibold"></div>
+      <p id="feedback-text" class="text-slate-300 text-sm leading-relaxed"></p>
+      <p id="feedback-points" class="text-sm font-medium"></p><button id="next-btn" class="btn-primary" onclick="nextEvidence()"></button>
+     </div>
+    </div>
+   </section><!-- SCREEN: Round Summary -->
+   <section id="screen-round-summary" class="screen" aria-labelledby="summary-heading">
+    <div class="panel p-6 sm:p-8 space-y-5 text-center">
+     <h2 id="summary-heading" class="heading-font text-2xl font-bold text-white"></h2>
+     <div id="summary-content" class="text-left space-y-3 max-w-lg mx-auto"></div>
+     <div id="perfect-bonus" class="hidden feedback-correct p-3 rounded text-sm text-green-300 font-medium">
+      🏆 Perfect Investigation Round: +5 bonus points
+     </div>
+     <div id="summary-alert" class="hidden feedback-info p-3 rounded text-sm text-blue-200"></div><button id="summary-next-btn" class="btn-primary" onclick="nextRound()"></button>
+    </div>
+   </section><!-- SCREEN: Timeline -->
+   <section id="screen-timeline" class="screen" aria-labelledby="timeline-heading">
+    <div class="panel p-6 sm:p-8 space-y-6">
+     <h2 id="timeline-heading" class="heading-font text-2xl font-bold text-white text-center">Industrial Timeline Reconstructed</h2>
+     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="timeline-grid"></div>
+     <div class="feedback-info p-4 rounded text-sm text-slate-300">
+      Each Industrial Revolution built on previous developments rather than replacing them completely. Mechanization increased production capability, electricity enabled mass production, electronics and computers enabled automation, and connected digital technologies enabled intelligent industrial systems.
+     </div>
+     <div class="text-center"><button class="btn-primary" onclick="showScreen('screen-final')">Submit Final Investigation</button>
+     </div>
+    </div>
+   </section><!-- SCREEN: Final Challenge -->
+   <section id="screen-final" class="screen" aria-labelledby="final-heading">
+    <div class="panel p-6 sm:p-8 space-y-5">
+     <h2 id="final-heading" class="heading-font text-2xl font-bold text-white">Final Investigation Question</h2>
+     <p class="text-slate-300">Which Industrial Revolution created the foundation for the Internet of Things?</p>
+     <div id="final-choices" class="space-y-3" role="radiogroup" aria-label="Final question choices"></div>
+     <div id="final-no-selection" class="text-amber-400 text-sm hidden" role="alert">
+      ⚠ Select an answer.
+     </div><button id="final-submit-btn" class="btn-primary" onclick="submitFinal()">Submit Answer</button>
+     <div id="final-feedback" class="hidden panel-light p-4 space-y-2" role="alert" aria-live="polite">
+      <p id="final-feedback-header" class="font-semibold"></p>
+      <p id="final-feedback-text" class="text-slate-300 text-sm"></p><button id="final-next-btn" class="btn-primary hidden" onclick="showScreen('screen-report')">Prepare Mission Report</button> <button id="final-retry-btn" class="btn-primary hidden" onclick="retryFinal()">Try Again</button>
+     </div>
+    </div>
+   </section><!-- SCREEN: Report -->
+   <section id="screen-report" class="screen" aria-labelledby="report-heading">
+    <div class="panel p-6 sm:p-8 space-y-6">
+     <h2 id="report-heading" class="heading-font text-2xl font-bold text-white text-center">Industrial Timeline Restored</h2>
+     <div id="report-stats" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+     <div id="report-category" class="text-center p-4 panel-light rounded"></div>
+     <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left border-collapse">
+       <thead>
+        <tr class="border-b border-slate-600 text-cyan-300">
+         <th class="p-2">Revolution</th>
+         <th class="p-2">Main Innovation</th>
+         <th class="p-2">Primary Impact</th>
+        </tr>
+       </thead>
+       <tbody class="text-slate-300">
+        <tr class="border-b border-slate-700">
+         <td class="p-2">Industry 1.0</td>
+         <td class="p-2">Steam and water power</td>
+         <td class="p-2">Mechanization</td>
+        </tr>
+        <tr class="border-b border-slate-700">
+         <td class="p-2">Industry 2.0</td>
+         <td class="p-2">Electricity</td>
+         <td class="p-2">Mass production</td>
+        </tr>
+        <tr class="border-b border-slate-700">
+         <td class="p-2">Industry 3.0</td>
+         <td class="p-2">Electronics and computers</td>
+         <td class="p-2">Automation</td>
+        </tr>
+        <tr>
+         <td class="p-2">Industry 4.0</td>
+         <td class="p-2">Connected digital technologies</td>
+         <td class="p-2">Intelligent, connected systems</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+     <div id="report-feedback" class="feedback-info p-4 rounded text-sm text-slate-300"></div>
+     <div class="flex flex-col sm:flex-row gap-3 justify-center"><button class="btn-secondary" onclick="showReview()">Review Evidence</button> <button class="btn-primary" onclick="showScreen('screen-reflection')">Continue to Reflection</button>
+     </div>
+    </div>
+   </section><!-- SCREEN: Review -->
+   <section id="screen-review" class="screen" aria-labelledby="review-heading">
+    <div class="space-y-5">
+     <h2 id="review-heading" class="heading-font text-2xl font-bold text-white">Evidence Review</h2>
+     <div id="review-content" class="space-y-6"></div>
+     <div class="text-center">
+      <button class="btn-secondary" onclick="showScreen('screen-report')">Return to Mission Report</button>
+     </div>
+    </div>
+   </section><!-- SCREEN: Reflection -->
+   <section id="screen-reflection" class="screen" aria-labelledby="reflection-heading">
+    <div class="panel p-6 sm:p-8 space-y-5">
+     <h2 id="reflection-heading" class="heading-font text-2xl font-bold text-white">Consultant Reflection</h2>
+     <p class="text-slate-300">Which Industrial Revolution do you think changed manufacturing the most?</p>
+     <p class="text-slate-400 text-sm">Explain your answer using at least one technology or production method investigated during this mission.</p><label for="reflection-input" class="sr-only">Your reflection</label> <textarea id="reflection-input" class="w-full h-32 p-3 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm resize-y focus:border-cyan-400" placeholder="Write two or three sentences. Identify the revolution, name one relevant technology, and explain its impact." oninput="checkReflection()"></textarea>
+     <p id="char-count" class="text-xs text-slate-500">0/30 minimum characters</p><button id="reflection-submit" class="btn-primary" disabled="" onclick="submitReflection()">Submit Reflection</button>
+     <div id="reflection-feedback" class="hidden feedback-info p-4 rounded text-sm text-slate-300 space-y-3">
+      <p>Reflection recorded. A strong explanation identifies an industrial development and clearly connects it to a change in production, efficiency, automation, or connectivity.</p>
+      <p class="text-slate-400 italic">Consider another sector such as healthcare, agriculture, or transportation. Which Industry 4.0 technology could transform that sector, and why?</p><button class="btn-primary" onclick="showScreen('screen-complete')">Complete Mission</button>
+     </div>
+    </div>
+   </section><!-- SCREEN: Complete -->
+   <section id="screen-complete" class="screen" aria-labelledby="complete-heading">
+    <div class="panel p-6 sm:p-10 text-center space-y-6">
+     <h2 id="complete-heading" class="heading-font text-3xl font-bold text-white">Mission 1 Completed</h2>
+     <p class="text-slate-300">You reconstructed the development of industry from steam-powered mechanization to intelligent, connected systems.</p>
+     <p class="text-cyan-300 font-semibold">Mission completed. Return to the main portal to continue your learning journey.</p>
+     <div class="flex flex-col sm:flex-row gap-3 justify-center"><button class="btn-primary" onclick="confirmReplay()">Replay Mission</button> <button class="btn-secondary" onclick="showReview()">Review Evidence</button> <button class="btn-secondary" onclick="showPortalMsg()">Return to Main Portal</button>
+     </div>
+     <p id="portal-msg" class="hidden text-sm text-amber-300">The main portal link will be added after all missions are published.</p>
+    </div>
+   </section><!-- SCREEN: Confirm Replay -->
+   <section id="screen-confirm-replay" class="screen" aria-labelledby="confirm-heading">
+    <div class="panel p-6 sm:p-8 text-center space-y-5">
+     <h2 id="confirm-heading" class="heading-font text-xl font-bold text-white">Restart the investigation?</h2>
+     <p class="text-slate-300">Your current score and progress will be reset.</p>
+     <div class="flex gap-3 justify-center"><button class="btn-primary" onclick="replayGame()">Restart Mission</button> <button class="btn-secondary" onclick="showScreen(previousScreen)">Cancel</button>
+     </div>
+    </div>
+   </section>
+  </main>
+  <script src="/_sdk/c939c145c3c74230.editing_sdk.js" integrity="sha512-jh2pv/gl9Gzzn5dxfzwQO4wkqtnAQIim+LIUDYfVu2cdqPkQV2MqbjsDUW5IYbrSZFjRlOBrIWzlvWDXQYxOjg=="></script>
+  <script>
+    // Evidence data
+    const rounds = [
+        { name:"Investigation Round 1", subtitle:"The Beginning of Mechanized Production", desc:"The earliest industrial evidence comes from a period when production began moving from hand tools to machines powered by water and steam.", era:"Industry 1.0", progressLabel:"Mechanization",
+          summary:{heading:"Industry 1.0 Reconstructed", points:["Main innovation: Water and steam power","Main production change: Mechanization","Significance: Factories could produce goods faster than hand-based manufacturing"]},
+          cards:[
+            {title:"Steam Engine",desc:"A machine uses steam pressure to power industrial equipment and reduce dependence on manual labor.",correct:0,feedback:{correct:"Correct. Steam-powered machinery was a defining development of Industry 1.0. It allowed factories to mechanize tasks that had previously depended heavily on human or animal labor.",wrong:["","Industry 2.0 was primarily associated with electricity, assembly lines, and mass production. Steam power belongs to the earlier period of mechanization.","Industry 3.0 introduced electronics, computers, PLCs, and industrial automation. Steam-powered machinery appeared much earlier.","Industry 4.0 focuses on connected digital technologies. A steam engine is mechanical evidence from Industry 1.0."]}},
+            {title:"Water Wheel",desc:"Flowing water provides mechanical energy to operate machinery inside an early factory.",correct:0,feedback:{correct:"Correct. Water power was widely used during Industry 1.0 to operate mechanical equipment before electricity became the dominant industrial power source.",wrong:["","Look for the main power source. Water-driven mechanical production is associated with Industry 1.0, not electrical, computerized, or connected production.","Look for the main power source. Water-driven mechanical production is associated with Industry 1.0, not electrical, computerized, or connected production.","Look for the main power source. Water-driven mechanical production is associated with Industry 1.0, not electrical, computerized, or connected production."]}},
+            {title:"Textile Factory",desc:"A factory replaces much of its hand-spinning work with powered machines that produce textiles more quickly.",correct:0,feedback:{correct:"Correct. Mechanized textile production was an important example of Industry 1.0 because machines increased output compared with production by hand.",wrong:["","This factory represents early mechanization. It does not yet depend on assembly-line electricity, computer automation, or connected digital systems.","This factory represents early mechanization. It does not yet depend on assembly-line electricity, computer automation, or connected digital systems.","This factory represents early mechanization. It does not yet depend on assembly-line electricity, computer automation, or connected digital systems."]}},
+            {title:"Mechanized Production",desc:"Machines take over repetitive physical production tasks that were previously completed mainly by skilled workers using hand tools.",correct:0,feedback:{correct:"Correct. Industry 1.0 marked the beginning of mechanized production using water and steam power.",wrong:["","Mechanization is the key clue. Automation uses electronic control and belongs mainly to Industry 3.0, while intelligent connectivity belongs to Industry 4.0.","Mechanization is the key clue. Automation uses electronic control and belongs mainly to Industry 3.0, while intelligent connectivity belongs to Industry 4.0.","Mechanization is the key clue. Automation uses electronic control and belongs mainly to Industry 3.0, while intelligent connectivity belongs to Industry 4.0."]}}
+          ]},
+        { name:"Investigation Round 2", subtitle:"The Rise of Electrical Mass Production", desc:"The next group of evidence shows how electricity and organized production systems transformed factory output.", era:"Industry 2.0", progressLabel:"Mass Production",
+          summary:{heading:"Industry 2.0 Reconstructed", points:["Main innovation: Electricity","Main production change: Assembly lines and mass production","Significance: Large quantities of standardized products could be manufactured efficiently"]},
+          cards:[
+            {title:"Electricity",desc:"Factory equipment is powered by electrical energy, allowing production systems to operate more efficiently than earlier steam-based systems.",correct:1,feedback:{correct:"Correct. Electricity was the major technological foundation of Industry 2.0 and supported more efficient factory operations.",wrong:["Electricity is the central clue. Industry 1.0 relied mainly on water and steam, Industry 3.0 introduced electronic automation, and Industry 4.0 added intelligent connectivity.","","Electricity is the central clue. Industry 1.0 relied mainly on water and steam, Industry 3.0 introduced electronic automation, and Industry 4.0 added intelligent connectivity.","Electricity is the central clue. Industry 1.0 relied mainly on water and steam, Industry 3.0 introduced electronic automation, and Industry 4.0 added intelligent connectivity."]}},
+            {title:"Assembly Line",desc:"A product moves through a sequence of workstations, with each worker or machine completing a specific part of the production process.",correct:1,feedback:{correct:"Correct. Assembly lines allowed products to be manufactured in organized stages and became a major feature of Industry 2.0.",wrong:["The assembly line is associated with electrical mass production. It should not be confused with computer-controlled automation or IoT-connected production.","","The assembly line is associated with electrical mass production. It should not be confused with computer-controlled automation or IoT-connected production.","The assembly line is associated with electrical mass production. It should not be confused with computer-controlled automation or IoT-connected production."]}},
+            {title:"Mass Production",desc:"A factory produces large quantities of similar products quickly and repeatedly.",correct:1,feedback:{correct:"Correct. Mass production was a primary impact of Industry 2.0 because electricity and assembly-line methods greatly increased output.",wrong:["Large-scale standardized output is a defining impact of Industry 2.0. Later revolutions added automation and digital connectivity.","","Large-scale standardized output is a defining impact of Industry 2.0. Later revolutions added automation and digital connectivity.","Large-scale standardized output is a defining impact of Industry 2.0. Later revolutions added automation and digital connectivity."]}},
+            {title:"Standardized Products",desc:"Products are manufactured using consistent designs and interchangeable parts.",correct:1,feedback:{correct:"Correct. Standardization supported efficient mass production during Industry 2.0.",wrong:["Standardized products are closely linked to assembly lines and mass production. These are defining developments of Industry 2.0.","","Standardized products are closely linked to assembly lines and mass production. These are defining developments of Industry 2.0.","Standardized products are closely linked to assembly lines and mass production. These are defining developments of Industry 2.0."]}}
+          ]},
+        { name:"Investigation Round 3", subtitle:"The Digital Automation Era", desc:"These records come from a period when electronics and computers began controlling industrial processes.", era:"Industry 3.0", progressLabel:"Automation",
+          summary:{heading:"Industry 3.0 Reconstructed", points:["Main innovation: Electronics and computers","Main production change: Industrial automation","Significance: Machines could complete and control many tasks with minimal human intervention"], alert:"Automation is not the same as IoT. Automated machines can operate independently, while IoT systems exchange information through connected networks."},
+          cards:[
+            {title:"Computer",desc:"A digital computer monitors production information and helps control factory operations.",correct:2,feedback:{correct:"Correct. Computers became an important part of Industry 3.0, enabling digital control and industrial automation.",wrong:["Computers did not first appear in Industry 4.0. Industry 3.0 introduced computer-based control, while Industry 4.0 connected digital systems through networks.","Computers did not first appear in Industry 4.0. Industry 3.0 introduced computer-based control, while Industry 4.0 connected digital systems through networks.","","Computers did not first appear in Industry 4.0. Industry 3.0 introduced computer-based control, while Industry 4.0 connected digital systems through networks."]}},
+            {title:"Programmable Logic Controller",desc:"A programmable industrial controller automatically operates machinery according to stored instructions.",correct:2,feedback:{correct:"Correct. Programmable Logic Controllers, or PLCs, are strongly associated with Industry 3.0 because they automate industrial machinery and processes.",wrong:["A PLC is an electronic automation controller. It does not require internet connectivity to perform its main function, so it belongs to Industry 3.0.","A PLC is an electronic automation controller. It does not require internet connectivity to perform its main function, so it belongs to Industry 3.0.","","A PLC is an electronic automation controller. It does not require internet connectivity to perform its main function, so it belongs to Industry 3.0."]}},
+            {title:"Electronics",desc:"Electronic components are used to control machines more accurately and consistently.",correct:2,feedback:{correct:"Correct. Electronics supported the transition from electrically powered mass production to automated industrial control.",wrong:["Electricity alone is linked to Industry 2.0, but electronic control and programmable systems are defining developments of Industry 3.0.","Electricity alone is linked to Industry 2.0, but electronic control and programmable systems are defining developments of Industry 3.0.","","Electricity alone is linked to Industry 2.0, but electronic control and programmable systems are defining developments of Industry 3.0."]}},
+            {title:"Industrial Automation",desc:"Machines complete production tasks automatically with minimal human intervention.",correct:2,feedback:{correct:"Correct. Industry 3.0 used electronics, computers, and programmable control to automate industrial processes.",wrong:["Automation does not automatically mean IoT. A machine can operate automatically without communicating through the internet. That distinction separates Industry 3.0 from Industry 4.0.","Automation does not automatically mean IoT. A machine can operate automatically without communicating through the internet. That distinction separates Industry 3.0 from Industry 4.0.","","Automation does not automatically mean IoT. A machine can operate automatically without communicating through the internet. That distinction separates Industry 3.0 from Industry 4.0."]}}
+          ]},
+        { name:"Investigation Round 4", subtitle:"The Connected Industrial Environment", desc:"The final evidence group comes from modern industrial systems in which machines, sensors, software, and networks communicate continuously.", era:"Industry 4.0", progressLabel:"Connectivity",
+          summary:{heading:"Industry 4.0 Reconstructed", points:["Main innovation: Connected digital technologies","Main production change: Intelligent, connected systems","Significance: Machines, sensors, and software can collect information, communicate, and support decisions"]},
+          cards:[
+            {title:"Artificial Intelligence",desc:"Software analyzes industrial data and supports predictions, recommendations, or automated decisions.",correct:3,feedback:{correct:"Correct. Artificial Intelligence is a key Industry 4.0 technology because it helps industrial systems interpret data and support intelligent decisions.",wrong:["Industry 3.0 introduced computer-based automation. Industry 4.0 extends this capability with intelligent data analysis and connected decision-making.","Industry 3.0 introduced computer-based automation. Industry 4.0 extends this capability with intelligent data analysis and connected decision-making.","Industry 3.0 introduced computer-based automation. Industry 4.0 extends this capability with intelligent data analysis and connected decision-making.",""]}},
+            {title:"Cloud Computing",desc:"Industrial data is stored and processed using remote computing services that can be accessed through a network.",correct:3,feedback:{correct:"Correct. Cloud computing supports Industry 4.0 by allowing connected systems to store, share, and process data beyond a single local machine.",wrong:["The network-based storage and processing of industrial data is a feature of connected Industry 4.0 environments.","The network-based storage and processing of industrial data is a feature of connected Industry 4.0 environments.","The network-based storage and processing of industrial data is a feature of connected Industry 4.0 environments.",""]}},
+            {title:"Big Data",desc:"A factory collects and analyzes very large volumes of information from machines, production systems, and sensors.",correct:3,feedback:{correct:"Correct. Big Data is important in Industry 4.0 because connected systems continuously generate information that can be analyzed to improve decisions.",wrong:["The key clue is the large volume of continuously collected digital information. This goes beyond basic Industry 3.0 automation.","The key clue is the large volume of continuously collected digital information. This goes beyond basic Industry 3.0 automation.","The key clue is the large volume of continuously collected digital information. This goes beyond basic Industry 3.0 automation.",""]}},
+            {title:"Internet of Things",desc:"Physical devices use sensors and internet connectivity to collect, exchange, and act on information.",correct:3,feedback:{correct:"Correct. IoT is one of the major technologies driving Industry 4.0. It allows devices, sensors, machines, and software to exchange information through networks.",wrong:["IoT depends on connected devices and data exchange. Earlier industrial systems may be mechanical, electrical, or automated without being internet-connected.","IoT depends on connected devices and data exchange. Earlier industrial systems may be mechanical, electrical, or automated without being internet-connected.","IoT depends on connected devices and data exchange. Earlier industrial systems may be mechanical, electrical, or automated without being internet-connected.",""]}},
+            {title:"Cyber-Physical System",desc:"Physical machinery is closely integrated with software, sensors, data, and digital control.",correct:3,feedback:{correct:"Correct. Cyber-Physical Systems integrate physical industrial processes with computation, sensing, and communication.",wrong:["This evidence combines physical equipment with connected digital control, making it a characteristic of Industry 4.0.","This evidence combines physical equipment with connected digital control, making it a characteristic of Industry 4.0.","This evidence combines physical equipment with connected digital control, making it a characteristic of Industry 4.0.",""]}},
+            {title:"Connected Machines",desc:"Factory machines continuously exchange operating information with sensors, software systems, and other machines.",correct:3,feedback:{correct:"Correct. Continuous machine-to-machine and machine-to-system communication is a defining feature of Industry 4.0.",wrong:["Automated machines belong to Industry 3.0 when they operate through electronic control. When machines exchange data through digital networks, they demonstrate Industry 4.0 connectivity.","Automated machines belong to Industry 3.0 when they operate through electronic control. When machines exchange data through digital networks, they demonstrate Industry 4.0 connectivity.","Automated machines belong to Industry 3.0 when they operate through electronic control. When machines exchange data through digital networks, they demonstrate Industry 4.0 connectivity.",""]}}
+          ]}
+    ];
+
+    const eras = ["Industry 1.0","Industry 2.0","Industry 3.0","Industry 4.0"];
+    const finalFeedback = [
+        "Industry 1.0 introduced mechanization using water and steam power. It did not include digital communication or internet-connected devices.",
+        "Industry 2.0 introduced electricity, assembly lines, and mass production. It improved manufacturing efficiency but did not create connected digital systems.",
+        "Industry 3.0 introduced electronics, computers, PLCs, and industrial automation. It was an essential step toward Industry 4.0, but automated machines were not necessarily internet-connected.",
+        "Correct. Industry 4.0 introduced connected digital technologies that allow machines, sensors, software, and computer systems to exchange information through networks. This created the industrial foundation for IoT."
+    ];
+
+    // State
+    let state = {};
+    let previousScreen = 'screen-complete';
+
+    function resetState() {
+        state = { currentScreen:'screen-title', currentRound:0, currentCardIndex:0, score:0, cardResults:[], perfectRounds:[false,false,false,false], finalAttempted:false, finalCorrect:false, reflectionSubmitted:false };
+        for(let r=0;r<rounds.length;r++) for(let c=0;c<rounds[r].cards.length;c++) state.cardResults.push({attempts:0,correct:false,firstAttempt:false});
+    }
+    resetState();
+
+    function getGlobalCardIndex(round,card){ let idx=0; for(let i=0;i<round;i++) idx+=rounds[i].cards.length; return idx+card; }
+    function getTotalCards(){ let t=0; rounds.forEach(r=>t+=r.cards.length); return t; }
+
+    function showScreen(id){
+        document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        state.currentScreen=id;
+        updateProgress();
+        window.scrollTo(0,0);
+    }
+
+    function updateProgress(){
+        const totalCards=getTotalCards();
+        let completed=0;
+        state.cardResults.forEach(r=>{if(r.correct)completed++;});
+        let pct=Math.round((completed/totalCards)*90);
+        if(state.finalCorrect) pct=95;
+        if(state.reflectionSubmitted) pct=100;
+        document.getElementById('progress-fill').style.width=pct+'%';
+        document.getElementById('score-value').textContent=state.score+'/120';
+        const ri=document.getElementById('round-indicator');
+        if(state.currentRound<rounds.length) ri.textContent='Round '+(state.currentRound+1)+' of 4';
+        else ri.textContent='';
+    }
+
+    function startGame(){ showRoundIntro(); }
+
+    function showRoundIntro(){
+        const r=rounds[state.currentRound];
+        document.getElementById('round-intro-label').textContent=r.name;
+        document.getElementById('round-intro-heading').textContent=r.subtitle;
+        document.getElementById('round-intro-desc').textContent=r.desc;
+        document.getElementById('round-intro-progress').textContent='Round '+(state.currentRound+1)+' of 4';
+        showScreen('screen-round-intro');
+    }
+
+    function showEvidenceCard(){
+        const r=rounds[state.currentRound];
+        const card=r.cards[state.currentCardIndex];
+        const globalIdx=getGlobalCardIndex(state.currentRound,state.currentCardIndex);
+        document.getElementById('evidence-label').textContent='Evidence '+(globalIdx+1)+' of '+getTotalCards();
+        document.getElementById('evidence-title').textContent=card.title;
+        document.getElementById('evidence-desc').textContent=card.desc;
+        // Build choices
+        const container=document.getElementById('era-choices');
+        container.innerHTML='';
+        eras.forEach((era,i)=>{
+            const div=document.createElement('div');
+            div.className='era-option';
+            div.innerHTML=`<input type="radio" name="era-choice" id="era-${i}" value="${i}"><label for="era-${i}" class="text-sm text-white cursor-pointer">${era}</label>`;
+            div.addEventListener('click',()=>{div.querySelector('input').checked=true; document.querySelectorAll('.era-option').forEach(d=>d.classList.remove('selected')); div.classList.add('selected');});
+            container.appendChild(div);
+        });
+        document.getElementById('feedback-panel').classList.add('hidden');
+        document.getElementById('no-selection-msg').classList.add('hidden');
+        document.getElementById('submit-btn').classList.remove('hidden');
+        showScreen('screen-evidence');
+    }
+
+    function submitClassification(){
+        const selected=document.querySelector('input[name="era-choice"]:checked');
+        if(!selected){document.getElementById('no-selection-msg').classList.remove('hidden');return;}
+        document.getElementById('no-selection-msg').classList.add('hidden');
+        const choice=parseInt(selected.value);
+        const r=rounds[state.currentRound];
+        const card=r.cards[state.currentCardIndex];
+        const globalIdx=getGlobalCardIndex(state.currentRound,state.currentCardIndex);
+        const result=state.cardResults[globalIdx];
+        result.attempts++;
+        const isCorrect=choice===card.correct;
+        const fp=document.getElementById('feedback-panel');
+        const fh=document.getElementById('feedback-header');
+        const ft=document.getElementById('feedback-text');
+        const fpts=document.getElementById('feedback-points');
+        const nb=document.getElementById('next-btn');
+
+        fp.classList.remove('hidden','feedback-correct','feedback-incorrect');
+
+        if(isCorrect){
+            result.correct=true;
+            if(result.attempts===1){result.firstAttempt=true; state.score+=5; fpts.textContent='✓ +5 points (first attempt)'; fpts.className='text-sm font-medium text-green-300';}
+            else{state.score+=2; fpts.textContent='✓ +2 points (correct after retry)'; fpts.className='text-sm font-medium text-cyan-300';}
+            fp.classList.add('feedback-correct');
+            fh.innerHTML='<span class="text-green-400">✓ Correct</span>';
+            ft.textContent=card.feedback.correct;
+            nb.textContent='Next Evidence';
+            nb.classList.remove('hidden');
+            document.getElementById('submit-btn').classList.add('hidden');
+            // Disable choices
+            document.querySelectorAll('#era-choices input').forEach(i=>i.disabled=true);
+        } else {
+            fp.classList.add('feedback-incorrect');
+            fh.innerHTML='<span class="text-red-400">✗ Incorrect</span>';
+            ft.textContent=card.feedback.wrong[choice];
+            fpts.textContent='';
+            nb.textContent='Try Again';
+            nb.classList.remove('hidden');
+            document.getElementById('submit-btn').classList.add('hidden');
+        }
+        updateProgress();
+    }
+
+    function nextEvidence(){
+        const globalIdx=getGlobalCardIndex(state.currentRound,state.currentCardIndex);
+        const result=state.cardResults[globalIdx];
+        if(!result.correct){
+            // retry - show card again
+            showEvidenceCard();
+            return;
+        }
+        state.currentCardIndex++;
+        if(state.currentCardIndex>=rounds[state.currentRound].cards.length){
+            showRoundSummary();
+        } else {
+            showEvidenceCard();
+        }
+    }
+
+    function showRoundSummary(){
+        const r=rounds[state.currentRound];
+        const startIdx=getGlobalCardIndex(state.currentRound,0);
+        let allFirst=true;
+        for(let i=0;i<r.cards.length;i++){if(!state.cardResults[startIdx+i].firstAttempt)allFirst=false;}
+        if(allFirst){state.perfectRounds[state.currentRound]=true; state.score+=5;}
+
+        document.getElementById('summary-heading').textContent=r.summary.heading;
+        const sc=document.getElementById('summary-content');
+        sc.innerHTML='<ul class="space-y-1 text-slate-300 text-sm">'+r.summary.points.map(p=>'<li>▸ '+p+'</li>').join('')+'</ul>';
+        document.getElementById('perfect-bonus').classList.toggle('hidden',!allFirst);
+        const alert=document.getElementById('summary-alert');
+        if(r.summary.alert){alert.classList.remove('hidden');alert.textContent='💡 '+r.summary.alert;}else{alert.classList.add('hidden');}
+
+        const snb=document.getElementById('summary-next-btn');
+        if(state.currentRound<3){
+            const labels=["Continue to Round 2","Continue to Round 3","Continue to Final Investigation Round"];
+            snb.textContent=labels[state.currentRound];
+        } else {
+            snb.textContent="Reconstruct Full Timeline";
+        }
+        showScreen('screen-round-summary');
+        updateProgress();
+    }
+
+    function nextRound(){
+        state.currentRound++;
+        state.currentCardIndex=0;
+        if(state.currentRound>=rounds.length){
+            showTimeline();
+        } else {
+            showRoundIntro();
+        }
+    }
+
+    function showTimeline(){
+        const grid=document.getElementById('timeline-grid');
+        const timelineData=[
+            {era:"Industry 1.0",items:["Water and steam power","Mechanized production","Textile factories"]},
+            {era:"Industry 2.0",items:["Electricity","Assembly lines","Mass production","Standardized products"]},
+            {era:"Industry 3.0",items:["Electronics","Computers","PLCs","Industrial automation"]},
+            {era:"Industry 4.0",items:["Internet connectivity","Artificial Intelligence","Cloud computing","Big Data","Cyber-Physical Systems","Internet of Things","Connected machines"]}
+        ];
+        grid.innerHTML=timelineData.map(t=>`<div class="timeline-item space-y-2"><h3 class="text-cyan-300 font-bold text-sm">${t.era}</h3><ul class="text-slate-300 text-sm space-y-1">${t.items.map(i=>'<li>• '+i+'</li>').join('')}</ul></div>`).join('');
+        showScreen('screen-timeline');
+    }
+
+    // Final challenge
+    let finalSelected=null;
+    function buildFinalChoices(){
+        const container=document.getElementById('final-choices');
+        container.innerHTML='';
+        const labels=['A','B','C','D'];
+        eras.forEach((era,i)=>{
+            const div=document.createElement('div');
+            div.className='era-option';
+            div.innerHTML=`<input type="radio" name="final-choice" id="final-${i}" value="${i}"><label for="final-${i}" class="text-sm text-white cursor-pointer">${labels[i]}. ${era}</label>`;
+            div.addEventListener('click',()=>{div.querySelector('input').checked=true; document.querySelectorAll('#final-choices .era-option').forEach(d=>d.classList.remove('selected')); div.classList.add('selected');});
+            container.appendChild(div);
+        });
+        document.getElementById('final-feedback').classList.add('hidden');
+        document.getElementById('final-submit-btn').classList.remove('hidden');
+        document.getElementById('final-no-selection').classList.add('hidden');
+    }
+
+    // Show final screen
+    const origShowScreen=showScreen;
+    showScreen=function(id){
+        if(id==='screen-final') buildFinalChoices();
+        origShowScreen(id);
+    };
+
+    function submitFinal(){
+        const sel=document.querySelector('input[name="final-choice"]:checked');
+        if(!sel){document.getElementById('final-no-selection').classList.remove('hidden');return;}
+        document.getElementById('final-no-selection').classList.add('hidden');
+        const choice=parseInt(sel.value);
+        const fb=document.getElementById('final-feedback');
+        const fh=document.getElementById('final-feedback-header');
+        const ft=document.getElementById('final-feedback-text');
+        fb.classList.remove('hidden');
+        document.getElementById('final-submit-btn').classList.add('hidden');
+
+        if(choice===3){
+            if(!state.finalAttempted){state.score+=10;}
+            state.finalCorrect=true;
+            fh.innerHTML='<span class="text-green-400 font-bold">✓ Correct</span>';
+            ft.textContent=finalFeedback[3];
+            document.getElementById('final-next-btn').classList.remove('hidden');
+            document.getElementById('final-retry-btn').classList.add('hidden');
+        } else {
+            state.finalAttempted=true;
+            fh.innerHTML='<span class="text-red-400 font-bold">✗ Incorrect</span>';
+            ft.textContent=finalFeedback[choice];
+            document.getElementById('final-retry-btn').classList.remove('hidden');
+            document.getElementById('final-next-btn').classList.add('hidden');
+        }
+        document.querySelectorAll('#final-choices input').forEach(i=>i.disabled=true);
+        updateProgress();
+    }
+
+    function retryFinal(){
+        buildFinalChoices();
+    }
+
+    // Report
+    const origShowScreen2=showScreen;
+    showScreen=function(id){
+        if(id==='screen-report') buildReport();
+        origShowScreen2(id);
+    };
+
+    function buildReport(){
+        const totalCards=getTotalCards();
+        let firstAttempts=0, corrected=0, perfectCount=0;
+        state.cardResults.forEach(r=>{if(r.firstAttempt)firstAttempts++;else if(r.correct)corrected++;});
+        state.perfectRounds.forEach(p=>{if(p)perfectCount++;});
+        const stats=document.getElementById('report-stats');
+        stats.innerHTML=[
+            ['Score',state.score+'/120'],
+            ['First Attempts',firstAttempts+'/'+totalCards],
+            ['Corrected',corrected+''],
+            ['Perfect Rounds',perfectCount+'/4'],
+            ['Final Challenge',state.finalCorrect?'✓':'—']
+        ].map(([l,v])=>`<div class="panel-light p-3 text-center"><p class="text-xs text-slate-400">${l}</p><p class="text-lg font-bold text-white">${v}</p></div>`).join('');
+
+        let cat,catMsg;
+        if(state.score>=100){cat='Industry Evolution Expert';catMsg='You classified the evidence accurately and demonstrated a strong understanding of how industrial technologies developed from mechanization to intelligent connectivity.';}
+        else if(state.score>=80){cat='Industrial Analyst';catMsg='You demonstrated a good understanding of the four Industrial Revolutions. Review any corrected evidence to strengthen the distinction between automation and connectivity.';}
+        else if(state.score>=60){cat='Junior Consultant';catMsg='You identified many important developments. Review the main innovation and production impact of each revolution before continuing to the next mission.';}
+        else{cat='Investigation Trainee';catMsg='You have started reconstructing the industrial timeline. Use the evidence review to revisit the difference between steam power, electricity, automation, and connected systems.';}
+        document.getElementById('report-category').innerHTML=`<p class="text-cyan-300 font-bold text-lg">${cat}</p>`;
+        document.getElementById('report-feedback').textContent=catMsg;
+    }
+
+    function showReview(){
+        const rc=document.getElementById('review-content');
+        let html='';
+        let globalIdx=0;
+        rounds.forEach((r,ri)=>{
+            html+=`<div class="panel p-4 space-y-3"><h3 class="text-cyan-300 font-bold">${r.era}</h3>`;
+            r.cards.forEach((card,ci)=>{
+                const res=state.cardResults[globalIdx];
+                const status=res.firstAttempt?'<span class="text-green-400 text-xs">✓ First attempt</span>':res.correct?'<span class="text-cyan-300 text-xs">✓ Corrected</span>':'<span class="text-slate-500 text-xs">—</span>';
+                html+=`<div class="panel-light p-3 space-y-1"><div class="flex justify-between items-center"><span class="font-medium text-white text-sm">${card.title}</span>${status}</div><p class="text-xs text-slate-400">${card.feedback.correct}</p></div>`;
+                globalIdx++;
+            });
+            html+=`</div>`;
+        });
+        rc.innerHTML=html;
+        showScreen('screen-review');
+    }
+
+    function checkReflection(){
+        const val=document.getElementById('reflection-input').value;
+        const len=val.length;
+        document.getElementById('char-count').textContent=len+'/30 minimum characters';
+        document.getElementById('reflection-submit').disabled=len<30;
+    }
+
+    function submitReflection(){
+        state.reflectionSubmitted=true;
+        document.getElementById('reflection-feedback').classList.remove('hidden');
+        document.getElementById('reflection-submit').classList.add('hidden');
+        document.getElementById('reflection-input').disabled=true;
+        updateProgress();
+    }
+
+    function confirmReplay(){
+        previousScreen=state.currentScreen;
+        showScreen('screen-confirm-replay');
+    }
+
+    function replayGame(){
+        resetState();
+        updateProgress();
+        showScreen('screen-title');
+    }
+
+    function showPortalMsg(){
+        document.getElementById('portal-msg').classList.remove('hidden');
+    }
+
+    // Init
+    updateProgress();
+    document.getElementById('progress-header').style.display='flex';
+    lucide.createIcons();
+    </script>
+ 
+</body></html>
