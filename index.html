@@ -58,7 +58,18 @@
     </div>
    </div>
   </header>
-  <main class="max-w-4xl mx-auto px-4 py-6" role="main"><!-- SCREEN: Title -->
+  <main class="max-w-4xl mx-auto px-4 py-6" role="main">
+   <section id="student-strip" class="mb-4 hidden">
+    <div class="panel-light px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+     <div>
+      <p class="text-xs text-cyan-300 uppercase tracking-wider font-semibold">Active Student</p>
+      <p id="mission-student-name" class="text-white font-semibold"></p>
+      <p id="mission-student-details" class="text-xs text-slate-400"></p>
+     </div>
+     <a href="https://mohamadfauziml.github.io/Industry-Evolution-Command/#student-profile" class="text-xs text-cyan-300 underline">Change at Main Portal</a>
+    </div>
+   </section>
+<!-- SCREEN: Title -->
    <section id="screen-title" class="screen active" aria-labelledby="title-heading">
     <div class="panel p-6 sm:p-10 text-center space-y-6">
      <div class="space-y-2">
@@ -240,9 +251,9 @@
      <h2 id="complete-heading" class="heading-font text-3xl font-bold text-white">Mission 1 Completed</h2>
      <p class="text-slate-300">You reconstructed the development of industry from steam-powered mechanization to intelligent, connected systems.</p>
      <p class="text-cyan-300 font-semibold">Mission completed. Return to the main portal to continue your learning journey.</p>
-     <div class="flex flex-col sm:flex-row gap-3 justify-center"><button class="btn-primary" onclick="confirmReplay()">Replay Mission</button> <button class="btn-secondary" onclick="showReview()">Review Evidence</button> <button class="btn-secondary" onclick="showPortalMsg()">Return to Main Portal</button>
+     <div class="flex flex-col sm:flex-row gap-3 justify-center"><button class="btn-primary" onclick="confirmReplay()">Replay Mission</button> <button class="btn-secondary" onclick="showReview()">Review Evidence</button> <button class="btn-secondary" onclick="window.location.href='https://mohamadfauziml.github.io/Industry-Evolution-Command/'">Return to Main Portal</button>
      </div>
-     <p id="portal-msg" class="hidden text-sm text-amber-300">The main portal link will be added after all missions are published.</p>
+     <p id="save-status" class="text-sm text-cyan-300">Preparing to save your mission result...</p>
     </div>
    </section><!-- SCREEN: Confirm Replay -->
    <section id="screen-confirm-replay" class="screen" aria-labelledby="confirm-heading">
@@ -256,6 +267,81 @@
   </main>
   <script src="/_sdk/c939c145c3c74230.editing_sdk.js" integrity="sha512-jh2pv/gl9Gzzn5dxfzwQO4wkqtnAQIim+LIUDYfVu2cdqPkQV2MqbjsDUW5IYbrSZFjRlOBrIWzlvWDXQYxOjg=="></script>
   <script>
+
+    const IEC_API_URL = 'https://script.google.com/macros/s/AKfycbz_kcRd7fKt-lu3DJW3G1eOGuQN6X734-DyUA5ceksPkjrGlVuMempu44jGtxD-TWs0/exec';
+    const IEC_PROFILE_KEY = 'iecStudentProfile';
+    const IEC_MISSION_START_KEY = 'iecMission1Start';
+    let missionResultSaved = false;
+
+    function getStudentProfile() {
+        try { return JSON.parse(localStorage.getItem(IEC_PROFILE_KEY) || 'null'); }
+        catch (_) { return null; }
+    }
+
+    function initializeStudentProfile() {
+        const profile = getStudentProfile();
+        const strip = document.getElementById('student-strip');
+
+        if (!profile || !profile.studentId || !profile.studentName || !profile.className) {
+            alert('Student profile not found. Please register at the Main Portal first.');
+            window.location.href = 'https://mohamadfauziml.github.io/Industry-Evolution-Command/#student-profile';
+            return false;
+        }
+
+        strip.classList.remove('hidden');
+        document.getElementById('mission-student-name').textContent = profile.studentName;
+        document.getElementById('mission-student-details').textContent =
+            profile.studentId + ' • ' + profile.className + ' • DFI10133';
+        return true;
+    }
+
+    async function saveMissionResult() {
+        if (missionResultSaved) return;
+
+        const profile = getStudentProfile();
+        if (!profile) return;
+
+        const startTime = Number(localStorage.getItem(IEC_MISSION_START_KEY) || Date.now());
+        const timeSpentSeconds = Math.max(0, Math.round((Date.now() - startTime) / 1000));
+        const reflection = document.getElementById('reflection-input').value.trim();
+        const status = document.getElementById('save-status');
+
+        const body = new URLSearchParams({
+            action: 'saveResult',
+            studentId: profile.studentId,
+            studentName: profile.studentName,
+            className: profile.className,
+            courseCode: 'DFI10133',
+            gameId: 'IEC',
+            missionId: 'M1',
+            missionTitle: 'Industrial Timeline Investigation',
+            score: String(state.score),
+            maxScore: '120',
+            completionStatus: 'Completed',
+            timeSpentSeconds: String(timeSpentSeconds),
+            reflection,
+            attemptNo: '1',
+            sessionId: 'M1-' + profile.studentId + '-' + Date.now()
+        });
+
+        try {
+            status.textContent = 'Saving mission result...';
+            await fetch(IEC_API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                body
+            });
+            missionResultSaved = true;
+            status.textContent = 'Mission result sent to Google Sheets.';
+            status.className = 'text-sm text-green-300';
+        } catch (error) {
+            console.error('Mission result save failed:', error);
+            status.textContent = 'Result could not be sent. Please check the internet connection and try again.';
+            status.className = 'text-sm text-red-300';
+        }
+    }
+
     // Evidence data
     const rounds = [
         { name:"Investigation Round 1", subtitle:"The Beginning of Mechanized Production", desc:"The earliest industrial evidence comes from a period when production began moving from hand tools to machines powered by water and steam.", era:"Industry 1.0", progressLabel:"Mechanization",
@@ -337,7 +423,11 @@
         else ri.textContent='';
     }
 
-    function startGame(){ showRoundIntro(); }
+    function startGame(){
+        localStorage.setItem(IEC_MISSION_START_KEY, String(Date.now()));
+        missionResultSaved = false;
+        showRoundIntro();
+    }
 
     function showRoundIntro(){
         const r=rounds[state.currentRound];
@@ -605,15 +695,21 @@
 
     function replayGame(){
         resetState();
+        missionResultSaved = false;
+        localStorage.setItem(IEC_MISSION_START_KEY, String(Date.now()));
         updateProgress();
         showScreen('screen-title');
     }
 
-    function showPortalMsg(){
-        document.getElementById('portal-msg').classList.remove('hidden');
-    }
+    // Save the result when the completion screen opens
+    const showScreenBeforeCompletionSave = showScreen;
+    showScreen = function(id){
+        showScreenBeforeCompletionSave(id);
+        if(id === 'screen-complete') saveMissionResult();
+    };
 
     // Init
+    initializeStudentProfile();
     updateProgress();
     document.getElementById('progress-header').style.display='flex';
     lucide.createIcons();
