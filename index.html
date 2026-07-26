@@ -273,6 +273,37 @@
     const IEC_MISSION_START_KEY = 'iecMission1Start';
     let missionResultSaved = false;
 
+    function submitToAppsScript(data) {
+        const iframeName = 'iec_submit_' + Date.now();
+        const iframe = document.createElement('iframe');
+        iframe.name = iframeName;
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = 'https://script.google.com/macros/s/AKfycbz_kcRd7fKt-lu3DJW3G1eOGuQN6X734-DyUA5ceksPkjrGlVuMempu44jGtxD-TWs0/exec';
+        form.target = iframeName;
+        form.style.display = 'none';
+
+        Object.entries(data).forEach(([key, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value == null ? '' : String(value);
+        form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+
+        setTimeout(() => {
+        form.remove();
+        iframe.remove();
+        }, 8000);
+    }
+
+
     function getStudentProfile() {
         try { return JSON.parse(localStorage.getItem(IEC_PROFILE_KEY) || 'null'); }
         catch (_) { return null; }
@@ -306,38 +337,33 @@
         const reflection = document.getElementById('reflection-input').value.trim();
         const status = document.getElementById('save-status');
 
-        const body = new URLSearchParams({
-            action: 'saveResult',
-            studentId: profile.studentId,
-            studentName: profile.studentName,
-            className: profile.className,
-            courseCode: 'DFI10133',
-            gameId: 'IEC',
-            missionId: 'M1',
-            missionTitle: 'Industrial Timeline Investigation',
-            score: String(state.score),
-            maxScore: '120',
-            completionStatus: 'Completed',
-            timeSpentSeconds: String(timeSpentSeconds),
-            reflection,
-            attemptNo: '1',
-            sessionId: 'M1-' + profile.studentId + '-' + Date.now()
-        });
-
         try {
             status.textContent = 'Saving mission result...';
-            await fetch(IEC_API_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-                body
+
+            submitToAppsScript({
+                action: 'saveResult',
+                studentId: profile.studentId,
+                studentName: profile.studentName,
+                className: profile.className,
+                courseCode: 'DFI10133',
+                gameId: 'IEC',
+                missionId: 'M1',
+                missionTitle: 'Industrial Timeline Investigation',
+                score: String(state.score),
+                maxScore: '120',
+                completionStatus: 'Completed',
+                timeSpentSeconds: String(timeSpentSeconds),
+                reflection,
+                attemptNo: '1',
+                sessionId: 'M1-' + profile.studentId + '-' + Date.now()
             });
+
             missionResultSaved = true;
             status.textContent = 'Mission result sent to Google Sheets.';
             status.className = 'text-sm text-green-300';
         } catch (error) {
             console.error('Mission result save failed:', error);
-            status.textContent = 'Result could not be sent. Please check the internet connection and try again.';
+            status.textContent = 'Result could not be sent. Please try again.';
             status.className = 'text-sm text-red-300';
         }
     }
